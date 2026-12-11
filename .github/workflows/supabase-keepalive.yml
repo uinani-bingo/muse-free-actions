@@ -1,15 +1,21 @@
 name: Supabase keep-alive
 on:
   schedule:
-    - cron: '0 1 */3 * *'
+    - cron: '0 1 * * *'
   workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping Supabase REST API
+      - name: Write pinged_at via Supabase REST API
         run: |
-          curl -s -o /dev/null -w "%{http_code}\n" \
+          code=$(curl -s -o /tmp/resp.json -w "%{http_code}" -X PATCH \
             -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
             -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
-            "https://zaxzyvugxeelzuoeubnn.supabase.co/rest/v1/keepalive?select=id&limit=1"
+            -H "Content-Type: application/json" \
+            -H "Prefer: return=representation" \
+            -d "{\"pinged_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}" \
+            "https://zaxzyvugxeelzuoeubnn.supabase.co/rest/v1/keepalive?id=eq.1")
+          echo "HTTP $code"
+          cat /tmp/resp.json
+          test "$code" = "200"
